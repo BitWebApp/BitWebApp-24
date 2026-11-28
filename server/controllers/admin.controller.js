@@ -28,6 +28,11 @@ import { Otp } from "../models/otp.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  MARKS_TYPES,
+  clearFrozenMarks,
+  isMarksFrozen,
+} from "../utils/marks.js";
 
 const getUnverifiedUsers = asyncHandler(async (req, res) => {
   const admin = req.admin;
@@ -491,6 +496,8 @@ const getAllMinorProjects = asyncHandler(async (req, res) => {
         )
       );
   } catch (error) {
+    // Keep deliberate errors (400 bad batch, 403 forbidden batch) as they are.
+    if (error instanceof ApiError) throw error;
     throw new ApiError(500, "Error fetching minor projects: " + error.message);
   }
 });
@@ -614,6 +621,8 @@ const getAllMajorProjects = asyncHandler(async (req, res) => {
         )
       );
   } catch (error) {
+    // Keep deliberate errors (400 bad batch, 403 forbidden batch) as they are.
+    if (error instanceof ApiError) throw error;
     throw new ApiError(500, "Error fetching major projects: " + error.message);
   }
 });
@@ -1385,7 +1394,89 @@ const removeStudentRecord = asyncHandler(async (req, res) => {
   );
 });
 
+const MARKS_STUDENT_FIELDS =
+  "fullName rollNumber batch branch section marks marksFrozenAt";
+
+/** Each group project's marks for one student, as the admin marks page shows them. */
+const summarizeStudentMarks = (student) => ({
+  student: {
+    _id: student._id,
+    fullName: student.fullName,
+    rollNumber: student.rollNumber,
+    batch: student.batch,
+    branch: student.branch,
+    section: student.section,
+  },
+  marks: Object.entries(MARKS_TYPES).map(([key, type]) => ({
+    key,
+    label: type.label,
+    maxMarks: type.maxMarks,
+    marks: Number(student.marks?.[key]) || 0,
+    frozen: isMarksFrozen(student, key),
+    frozenAt: student.marksFrozenAt?.[key] || null,
+  })),
+});
+
+const findStudentByRoll = async (roll) => {
+  if (!roll || typeof roll !== "string" || !roll.trim()) {
+    throw new ApiError(400, "Roll number is required");
+  }
+  const cleanRoll = roll.trim();
+  const student = await User.findOne({
+    rollNumber: { $regex: new RegExp(`^${escapeRegex(cleanRoll)}$`, "i") },
+  }).select(MARKS_STUDENT_FIELDS);
+  if (!student) {
+    throw new ApiError(404, `No student found with roll number "${cleanRoll}"`);
+  }
+  return student;
+};
+
+/**
+ * Master Admin: a student's group project marks and whether each is frozen.
+ * Query: rollNumber
+ */
+const getStudentMarks = asyncHandler(async (req, res) => {
+  const student = await findStudentByRoll(req.query.rollNumber);
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, summarizeStudentMarks(student), "Student marks fetched")
+    );
+});
+
+/**
+ * Master Admin: clear and unfreeze one type of a student's marks so the
+ * mentor can submit them again.
+ * Body: { rollNumber, key }
+ */
+const unfreezeStudentMarks = asyncHandler(async (req, res) => {
+  const { rollNumber, key } = req.body || {};
+  if (!Object.hasOwn(MARKS_TYPES, key)) {
+    throw new ApiError(400, "Choose which marks to clear");
+  }
+  const student = await findStudentByRoll(rollNumber);
+  const previous = Number(student.marks?.[key]) || 0;
+
+  await clearFrozenMarks({ studentId: student._id, key });
+  console.log(
+    `[marks-unfreeze] admin=${req.admin?._id} student=${student.rollNumber} type=${key} previousMarks=${previous}`
+  );
+
+  const updated = await User.findById(student._id).select(MARKS_STUDENT_FIELDS);
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        summarizeStudentMarks(updated),
+        `${MARKS_TYPES[key].label} marks for ${student.rollNumber} cleared and unfrozen`
+      )
+    );
+});
+
 export {
+  getStudentMarks,
+  unfreezeStudentMarks,
   createBatchAdmin,
   deleteAdmin,
   getAllAdmins,

@@ -128,3 +128,31 @@ export const submitFinalMarks = async ({
     "fullName rollNumber marks marksFrozenAt"
   );
 };
+
+/**
+ * Admin override: clear a student's marks of one type and unfreeze them, so
+ * the mentor can submit again. Marks go back to 0 because for minor and major
+ * projects any mark above 0 already counts as final (`lockedOnceSet`).
+ *
+ * @param {{ studentId: import("mongoose").Types.ObjectId | string, key: string }} input
+ * @returns {Promise<object>} the updated student (name, roll number, marks)
+ */
+export const clearFrozenMarks = async ({ studentId, key }) => {
+  if (!Object.hasOwn(MARKS_TYPES, key)) {
+    throw new ApiError(400, "Unknown marks type");
+  }
+  const result = await User.updateOne(
+    { _id: studentId },
+    {
+      $set: {
+        [`marks.${key}`]: 0,
+        [`marksFrozenAt.${key}`]: null,
+      },
+    }
+  );
+  if (result.matchedCount === 0) throw new ApiError(404, "User not found");
+
+  return User.findById(studentId).select(
+    "fullName rollNumber marks marksFrozenAt"
+  );
+};
