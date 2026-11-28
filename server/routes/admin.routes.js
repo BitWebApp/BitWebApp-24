@@ -25,6 +25,8 @@ import {
   resetSummerTrainingSeats,
   searchStudentForRemoval,
   removeStudentRecord,
+  getStudentMarks,
+  unfreezeStudentMarks,
 } from "../controllers/admin.controller.js";
 import { addbacklogSubject } from "../controllers/backlog.controller.js";
 import {
@@ -143,5 +145,9 @@ router
   .route("/students/remove")
   .delete(verifyMasterAdmin, removeStudentRecord)
   .post(verifyMasterAdmin, removeStudentRecord);
+
+// Unfreeze and clear a student's group project marks
+router.route("/marks/search").get(verifyMasterAdmin, getStudentMarks);
+router.route("/marks/unfreeze").post(verifyMasterAdmin, unfreezeStudentMarks);
 
 export default router;

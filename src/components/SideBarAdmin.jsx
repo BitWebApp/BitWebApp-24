@@ -23,7 +23,7 @@ import {
 } from "react-icons/hi";
 import { IoIosArrowBack } from "react-icons/io";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { FileText } from "lucide-react";
+import { FileText, Unlock } from "lucide-react";
 const linkclasses =
   "flex items-center gap-3.5 font-normal px-3 py-2.5 hover:bg-neutral-800 hover:no-underline active:bg-neutral-800 rounded-md text-[0.85rem] transition-colors";
 
@@ -258,6 +258,10 @@ export default function Sidebar() {
         text: "Remove Student Record",
         icon: <HiTrash />,
         to: "/admin-db/remove-student",
+      }, {
+        text: "Unfreeze Marks",
+        icon: <Unlock className="w-5 h-5" />,
+        to: "/admin-db/unfreeze-marks",
       }, {
         text: "Manage Admins",
         icon: <HiUser />,

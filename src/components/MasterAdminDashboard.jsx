@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import ScrollToTop from './ScrollToTop';
 import RemoveStudentRecord from './RemoveStudentRecord';
+import UnfreezeMarks from './UnfreezeMarks';
 
 const api = axios.create({
   baseURL: '/api/v1/admin',
@@ -231,6 +232,11 @@ const MasterAdminDashboard = () => {
       {/* Remove Student Record (Left Institute) Section */}
       <div className="mb-8">
         <RemoveStudentRecord isEmbedded={true} />
+      </div>
+
+      {/* Unfreeze & Clear Marks Section */}
+      <div className="mb-8">
+        <UnfreezeMarks isEmbedded={true} />
       </div>
 
       {/* Course Documents (PG Projects & Thesis) Section */}
