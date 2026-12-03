@@ -15,13 +15,13 @@ import Swal from "sweetalert2";
 import ChatBox from "./ChatBox";
 import BatchFilter from "./BatchFilter";
 import {
-  CURRENT_BATCHES,
   matchesBatchFilter,
   useBatches,
 } from "../utils/batches";
 import FrozenMarksBadge from "./FrozenMarksBadge";
 import { confirmFinalMarks, isMarksFrozen, MARKS_TYPES } from "../utils/marks";
 import { exportMentoredGroups } from "../utils/exportMentoredGroups";
+import { getMinorBatches, getMinorBatchesLabel } from "../utils/projectEligibility";
 import { handleRequestGroupRemoval } from "../utils/requestGroupRemoval";
 
 const AcceptMinorProject = () => {
@@ -38,8 +38,10 @@ const AcceptMinorProject = () => {
   const [discussionLogs, setDiscussionLogs] = useState([]);
   const [viewMode, setViewMode] = useState("applied");
   const [searchTerm, setSearchTerm] = useState("");
-  // Passed-out (archived) batches are hidden unless chosen.
-  const [batchFilter, setBatchFilter] = useState(CURRENT_BATCHES);
+  // Default to the batch currently doing Minor Project (e.g. K23 in 2026-27)
+  // so faculty don't see or grade earlier batches' groups by mistake. Older
+  // batches can still be picked from the dropdown.
+  const [batchFilter, setBatchFilter] = useState(String(getMinorBatches()[0]));
   const { isArchived } = useBatches();
   const [marks, setMarks] = useState({});
   const [showMarksInputFor, setShowMarksInputFor] = useState(null);
@@ -290,6 +292,8 @@ const AcceptMinorProject = () => {
             <div className="flex space-x-2">
               <BatchFilter
                 groups={[...appliedGroups, ...acceptedGroups]}
+                extraBatches={getMinorBatches()}
+                showCurrentOption={false}
                 value={batchFilter}
                 onChange={setBatchFilter}
                 isArchived={isArchived}
@@ -702,6 +706,8 @@ const AcceptMinorProject = () => {
               <p className="mt-1 text-gray-500">
                 {searchTerm
                   ? "Try adjusting your search"
+                  : batchFilter === String(getMinorBatches()[0])
+                  ? `No ${viewMode === "applied" ? "applied" : "accepted"} groups from batch ${getMinorBatchesLabel()} at this time`
                   : `No ${viewMode === "applied" ? "applied" : "accepted"} groups at this time`}
               </p>
             </div>
