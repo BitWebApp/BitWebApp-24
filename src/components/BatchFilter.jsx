@@ -8,6 +8,8 @@ import { ALL_BATCHES, CURRENT_BATCHES, groupBatchList } from "../utils/batches";
  */
 const BatchFilter = ({
   groups,
+  extraBatches,
+  showCurrentOption,
   value,
   onChange,
   isArchived,
@@ -15,7 +17,10 @@ const BatchFilter = ({
   className,
 }) => {
   const batches = [
-    ...new Set(groups.flatMap((group) => groupBatchList(group))),
+    ...new Set([
+      ...groups.flatMap((group) => groupBatchList(group)),
+      ...extraBatches.map(Number),
+    ]),
   ].sort((a, b) => b - a);
   return (
     <select
@@ -24,7 +29,9 @@ const BatchFilter = ({
       onChange={(e) => onChange(e.target.value)}
       className={className}
     >
-      <option value={CURRENT_BATCHES}>Current batches</option>
+      {showCurrentOption && (
+        <option value={CURRENT_BATCHES}>Current batches</option>
+      )}
       {batches.map((batch) => (
         <option key={batch} value={String(batch)}>
           K{batch}
@@ -38,6 +45,11 @@ const BatchFilter = ({
 
 BatchFilter.propTypes = {
   groups: PropTypes.arrayOf(PropTypes.object).isRequired,
+  // Batches always listed even if no group has them, e.g. the default choice.
+  extraBatches: PropTypes.arrayOf(PropTypes.number),
+  // Pages that default to a single batch hide "Current batches", which mixes
+  // every non-archived batch together.
+  showCurrentOption: PropTypes.bool,
   value: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
   isArchived: PropTypes.func.isRequired,
@@ -46,6 +58,8 @@ BatchFilter.propTypes = {
 };
 
 BatchFilter.defaultProps = {
+  extraBatches: [],
+  showCurrentOption: true,
   program: "BTECH",
   className:
     "px-4 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500",
