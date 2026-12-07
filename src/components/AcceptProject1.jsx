@@ -14,7 +14,6 @@ import Swal from "sweetalert2";
 import ChatBox from "./ChatBox";
 import BatchFilter from "./BatchFilter";
 import {
-  CURRENT_BATCHES,
   matchesBatchFilter,
   useBatches,
 } from "../utils/batches";
@@ -22,6 +21,7 @@ import FrozenMarksBadge from "./FrozenMarksBadge";
 import { confirmFinalMarks, isMarksFrozen, MARKS_TYPES } from "../utils/marks";
 import { exportMentoredGroups } from "../utils/exportMentoredGroups";
 import { handleRequestGroupRemoval } from "../utils/requestGroupRemoval";
+import { getProjectBatch } from "../utils/projectEligibility";
 
 const AcceptProject1 = () => {
   const [appliedStudents, setAppliedStudents] = useState([]);
@@ -32,8 +32,12 @@ const AcceptProject1 = () => {
   const [remark, setRemark] = useState("");
   const [viewMode, setViewMode] = useState("applied");
   const [searchTerm, setSearchTerm] = useState("");
-  // Passed-out (archived) batches are hidden unless chosen.
-  const [batchFilter, setBatchFilter] = useState(CURRENT_BATCHES);
+  // Default to the batch currently doing Project 1 (e.g. K24 in 2026-27) so
+  // faculty don't see or grade earlier batches by mistake. Older batches can
+  // still be picked from the dropdown.
+  const [batchFilter, setBatchFilter] = useState(
+    String(getProjectBatch("project1"))
+  );
   const { isArchived } = useBatches();
   const [marks, setMarks] = useState({});
   const [showMarksInputFor, setShowMarksInputFor] = useState(null);
@@ -205,6 +209,15 @@ const AcceptProject1 = () => {
     );
   });
 
+  // Tab counts follow the batch filter (not the search box) so they match
+  // the groups listed for the chosen batch.
+  const appliedCount = appliedStudents.filter((rec) =>
+    matchesBatchFilter(rec, batchFilter, isArchived)
+  ).length;
+  const acceptedCount = acceptedRecords.filter((rec) =>
+    matchesBatchFilter(rec, batchFilter, isArchived)
+  ).length;
+
   return (
     <>
       <Toaster position="top-right" />
@@ -233,7 +246,7 @@ const AcceptProject1 = () => {
                   }`}
                 >
                   <FaUsers className="inline mr-2" />
-                  Applied ({appliedStudents.length})
+                  Applied ({appliedCount})
                 </button>
                 <button
                   onClick={() => setViewMode("accepted")}
@@ -244,7 +257,7 @@ const AcceptProject1 = () => {
                   }`}
                 >
                   <FaCheckCircle className="inline mr-2" />
-                  Accepted ({acceptedRecords.length})
+                  Accepted ({acceptedCount})
                 </button>
                 {viewMode === "accepted" && (
                   <button
@@ -268,6 +281,8 @@ const AcceptProject1 = () => {
               <div className="mb-6 flex flex-col gap-3 md:flex-row">
                 <BatchFilter
                   groups={[...appliedStudents, ...acceptedRecords]}
+                  extraBatches={[getProjectBatch("project1")]}
+                  showCurrentOption={false}
                   value={batchFilter}
                   onChange={setBatchFilter}
                   isArchived={isArchived}
